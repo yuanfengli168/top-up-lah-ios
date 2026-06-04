@@ -40,10 +40,13 @@ actor OCRService {
                     return
                 }
 
-                // Extract lines, sorted top-to-bottom
+                // Extract lines, sorted top-to-bottom.
                 // Vision returns coordinates with origin at bottom-left, y axis pointing up
-                // To sort top-to-bottom, we need to invert y or sort by (1 - y)
-                let lines: [OcrLine] = observations.enumerated().compactMap { (i, obs) in
+                // → higher minY = closer to top of image.
+                // NOTE: we break this into multiple statements instead of one chain
+                // because Swift 6's type checker can't infer `ElementOfResult` for
+                // `compactMap` when its result is then `sorted` and `enumerated().map`ed.
+                let unsorted: [OcrLine] = observations.enumerated().compactMap { (i, obs) -> OcrLine? in
                     guard let candidate = obs.topCandidates(1).first else { return nil }
                     return OcrLine(
                         index: i,
@@ -52,13 +55,10 @@ actor OCRService {
                         confidence: candidate.confidence
                     )
                 }
-                .sorted { lhs, rhs in
-                    // Higher y = closer to top of image (Vision's coordinate system)
+                let sortedLines = unsorted.sorted { lhs, rhs in
                     lhs.boundingBox.minY > rhs.boundingBox.minY
                 }
-                // Re-index after sorting
-                .enumerated()
-                .map { (newIndex, line) in
+                let lines: [OcrLine] = sortedLines.enumerated().map { (newIndex, line) in
                     OcrLine(
                         index: newIndex,
                         text: line.text,

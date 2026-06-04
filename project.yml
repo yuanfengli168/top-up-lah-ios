@@ -1,0 +1,93 @@
+# xcodegen project spec for Top Up Lah iOS
+# Regenerate the .xcodeproj with:  xcodegen generate
+# Then open with:                  open TopUpLah.xcodeproj
+#
+# Docs: https://github.com/yonaskolb/XcodeGen
+
+name: TopUpLah
+options:
+  bundleIdPrefix: com.topuplah
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+  defaultConfig: Debug
+  groupSortPosition: top
+  developmentLanguage: en
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    SWIFT_STRICT_CONCURRENCY: complete
+    DEVELOPMENT_TEAM: ""     # fill in your Apple Developer team ID, e.g. ABC123XYZ
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: NO  # we provide our own Info.plist
+
+configs:
+  Debug: debug
+  Release: release
+
+# ─────────────────────────────────────────────────────────────
+# Swift Package Manager dependencies
+# ─────────────────────────────────────────────────────────────
+packages:
+  MLX:
+    url: https://github.com/ml-explore/mlx-swift
+    from: "0.10.0"
+  MLXLLM:
+    url: https://github.com/ml-explore/mlx-swift-examples
+    from: "2.0.0"
+
+# ─────────────────────────────────────────────────────────────
+# App target
+# ─────────────────────────────────────────────────────────────
+targets:
+  TopUpLah:
+    type: application
+    platform: iOS
+    sources:
+      - path: TopUpLah
+        excludes:
+          - "**/.DS_Store"
+    resources:
+      - path: TopUpLah/Resources/Assets.xcassets
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: Top Up Lah
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: ""
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSCameraUsageDescription: >-
+          Top Up Lah needs camera access so it can scan your restaurant
+          receipts and read the balance automatically.
+        NSPhotoLibraryUsageDescription: >-
+          Top Up Lah needs photo library access so you can pick an existing
+          photo of a receipt to read the balance.
+        NSPhotoLibraryAddUsageDescription: >-
+          Top Up Lah may save processed receipt screenshots to your photo library.
+        UIBackgroundModes: []
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.topuplah.ios
+        TARGETED_DEVICE_FAMILY: "1,2"     # iPhone + iPad
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SWIFT_EMIT_LOC_STRINGS: YES
+    dependencies:
+      - package: MLX
+        product: MLX
+      - package: MLXLLM
+        product: MLXLLM

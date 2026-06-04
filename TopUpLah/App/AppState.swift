@@ -90,6 +90,15 @@ final class AppState: ObservableObject {
         }
     }
 
+    func loadHistory(for cardId: UUID) async -> [HistoryEntry] {
+        do {
+            return try await storageService.loadHistory(for: cardId)
+        } catch {
+            cardsError = "Failed to load history: \(error.localizedDescription)"
+            return []
+        }
+    }
+
     // MARK: - LLM operations
 
     func loadModel() async {

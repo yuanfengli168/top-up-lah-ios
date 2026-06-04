@@ -164,17 +164,7 @@ struct CardDetailView: View {
     // MARK: - Logic
 
     private func loadHistory() async {
-        do {
-            history = try await appState.cards.first?.id == currentCard.id
-                ? (try? await loadHistoryFromStorage()) ?? []
-                : (try? await loadHistoryFromStorage()) ?? []
-        }
-    }
-
-    private func loadHistoryFromStorage() async throws -> [HistoryEntry] {
-        // Use the storage service via appState's storageService
-        // (In a real app, we'd inject this through environment)
-        return []
+        history = await appState.loadHistory(for: currentCard.id)
     }
 
     private func applyUpdate(type: HistoryEntry.EntryType, amount: Int, note: String) async {

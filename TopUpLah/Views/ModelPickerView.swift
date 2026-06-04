@@ -28,7 +28,8 @@ struct ModelInfo: Identifiable, Hashable {
 
 struct ModelPickerView: View {
     @EnvironmentObject var appState: AppState
-    @Environment(\.dismiss) var dismiss
+
+    let onBack: () -> Void
 
     @State private var models: [ModelInfo] = []
     @State private var downloadingModel: String?
@@ -72,7 +73,7 @@ struct ModelPickerView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
-                Button("Done") { dismiss() }
+                Button("Done") { onBack() }
             }
         }
         .task {
@@ -281,7 +282,7 @@ struct ProFeature: View {
 
 #Preview {
     NavigationStack {
-        ModelPickerView()
+        ModelPickerView(onBack: {})
             .environmentObject(AppState())
     }
 }

@@ -46,15 +46,15 @@
 
 ## 🐛 Known issues
 
-- [ ] Core Data entity adapters in `StorageService.swift` are typed against
+- [x] ~~Core Data entity adapters in `StorageService.swift` are typed against
       `CardEntity` and `HistoryEntity` which don't exist yet — need to create
-      `.xcdatamodeld`
+      `.xcdatamodeld`~~ → v1 rewritten as JSON-on-disk; Core Data is a v2 task.
 - [ ] `MLXReceiptParser.load()` and `.parse()` are stubbed — need MLX package
-      added in Xcode
-- [ ] `ImagePicker` sourceType for camera needs `NSCameraUsageDescription` in
-      Info.plist
+      wired up and `parse()` implemented.
+- [x] ~~`ImagePicker` sourceType for camera needs `NSCameraUsageDescription` in
+      Info.plist~~ → added in `project.yml`; generated into `Generated/Info.plist`.
 - [ ] `OCRService` is an `actor` but UI calls it via async — need to verify
-      Swift concurrency compliance
+      Swift concurrency compliance under strict concurrency mode.
 
 ---
 
