@@ -73,6 +73,23 @@ struct AddCardView: View {
                 }
             }
 
+            if let ocr = ocrResult {
+                Section {
+                    DisclosureGroup("Detected text (raw OCR)") {
+                        Text(ocr.fullText.isEmpty
+                             ? ocr.lines.map(\.text).joined(separator: "\n")
+                             : ocr.fullText)
+                            .font(.system(.caption, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                    }
+                } header: {
+                    Text("OCR (\(ocr.lines.count) lines)")
+                } footer: {
+                    Text("Used to pre-fill the form below. Please verify before saving.")
+                }
+            }
+
             if ocrResult != nil || mode == .manual {
                 Section("Card Details") {
                     TextField("Store Name (e.g. Haidilao)", text: $storeName)
@@ -137,6 +154,8 @@ struct AddCardView: View {
             print("OCR detected \(ocr.lines.count) lines")
 
             // Stage 2: LLM parsing
+            // While the MLX model is stubbed, parse() does a heuristic pre-fill
+            // and won't throw. We still surface any unexpected failure here.
             let parsed = try await appState.parseReceipt(ocr: ocr)
 
             // Populate form
@@ -154,6 +173,8 @@ struct AddCardView: View {
                 self.hasExpiry = true
             }
         } catch {
+            // Real failures (camera permission, Vision error, no text) — show
+            // the error. Heuristic parse failures won't land here.
             ocrError = "Failed to read receipt: \(error.localizedDescription). Please enter manually."
         }
     }

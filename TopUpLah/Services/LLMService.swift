@@ -57,7 +57,9 @@ actor MLXReceiptParser: ReceiptParser {
 
     func load() async throws {
         guard !isLoaded else { return }
-        // TODO: Load MLX model
+        // TODO: Load real MLX model here.
+        // For now we mark the parser as "loaded" so parse() can fall through
+        // to its heuristic pre-fill path and the UI can populate the form.
         // let config = ModelConfiguration(id: modelId)
         // self.model = try await LLMModelFactory.shared.load(configuration: config)
         isLoaded = true
@@ -66,9 +68,8 @@ actor MLXReceiptParser: ReceiptParser {
     func parse(_ ocr: OcrResult) async throws -> ParsedReceipt {
         guard isLoaded else { throw LLMError.notLoaded }
 
-        let prompt = Self.buildPrompt(ocr: ocr)
-
-        // TODO: Call MLX
+        // TODO: Real MLX call (uncomment when MLX package is integrated).
+        // let prompt = Self.buildPrompt(ocr: ocr)
         // guard let model = model else { throw LLMError.notLoaded }
         // let result = try await model.generate(
         //     prompt: prompt,
@@ -76,8 +77,94 @@ actor MLXReceiptParser: ReceiptParser {
         // )
         // return try Self.parseJSON(result.output)
 
-        // Stub for now — would return parsed JSON from MLX
-        throw LLMError.notLoaded
+        // Stub path: do a small heuristic over the OCR text so the form gets
+        // pre-filled with our best guess. Better than nothing while MLX is
+        // not yet wired up, and harmless when the real model is plugged in
+        // (we'll just delete this branch).
+        return Self.heuristicParse(ocr: ocr)
+    }
+
+    /// Best-effort pre-fill from raw OCR text. Used while the LLM is stubbed.
+    /// Will be replaced by a real MLX call once the package is integrated.
+    static func heuristicParse(ocr: OcrResult) -> ParsedReceipt {
+        let lines = ocr.lines.map(\.text)
+
+        // Store name: first line that contains letters and is not a number/date/POS header.
+        // Skip empty / numeric / typical receipt header lines.
+        let skipPrefixes = ["POS", "REF", "BILL", "CARD", "TAX INVOICE", "RECEIPT"]
+        let storeName: String? = lines.first { line in
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard !trimmed.isEmpty else { return false }
+            guard trimmed.contains(where: { $0.isLetter }) else { return false }
+            let upper = trimmed.uppercased()
+            if skipPrefixes.contains(where: { upper.hasPrefix($0) }) { return false }
+            // Skip lines that look like dates, times, or pure metadata
+            if trimmed.range(of: #"^\d{1,2}[/-]\d{1,2}[/-]\d{2,4}$"#, options: .regularExpression) != nil { return false }
+            if trimmed.range(of: #"^\d{1,2}:\d{2}$"#, options: .regularExpression) != nil { return false }
+            return true
+        }?.trimmingCharacters(in: .whitespaces)
+
+        // Balance: prefer the LAST "Balance:" / "S$" / "SGD" / "Stored Card" line.
+        // Currency symbols: S$ / SGD / $ (last resort, since $ is ambiguous).
+        // Use a regex that captures the first monetary value on a line, with
+        // commas as thousands separators optional.
+        let moneyPattern = #"(?:S\$|SGD|USD|\$)\s*([0-9]+(?:[,.][0-9]{3})*(?:[.][0-9]{1,2})?)"#
+        // Also accept bare decimals like "94.56" as a last-resort fallback.
+        let bareDecimalPattern = #"\b([0-9]+\.[0-9]{2})\b"#
+
+        var balance: Double?
+        var bonusBalance: Double?
+        var currency: String? = "SGD"
+
+        // Walk bottom-up so the LAST "Balance:" line wins.
+        for line in lines.reversed() {
+            let upper = line.uppercased()
+            let isBalanceLine =
+                upper.contains("BALANCE") ||
+                upper.contains("STORED CARD") ||
+                upper.contains("REMAINING")
+            guard isBalanceLine else { continue }
+
+            if let range = line.range(of: moneyPattern, options: .regularExpression) {
+                let raw = String(line[range])
+                if let m = raw.range(of: #"([0-9]+(?:[,.][0-9]{3})*(?:[.][0-9]{1,2})?)"#, options: .regularExpression) {
+                    let num = String(raw[m]).replacingOccurrences(of: ",", with: "")
+                    if let v = Double(num) {
+                        if upper.contains("BONUS") || upper.contains("FREE") {
+                            bonusBalance = v
+                        } else {
+                            balance = v
+                        }
+                        continue
+                    }
+                }
+            }
+        }
+
+        // Fallback: if no "Balance:" line matched, try bare decimals on any line.
+        if balance == nil {
+            for line in lines.reversed() {
+                if let r = line.range(of: bareDecimalPattern, options: .regularExpression),
+                   let v = Double(String(line[r])) {
+                    // Heuristic: pick the largest-looking value near the bottom.
+                    balance = v
+                    break
+                }
+            }
+        }
+
+        let reasoning =
+            "Heuristic stub (Qwen3-8B not yet integrated). Please verify."
+
+        return ParsedReceipt(
+            storeName: storeName,
+            balance: balance,
+            bonusBalance: bonusBalance,
+            currency: currency,
+            expiryDate: nil,
+            confidence: 0.3,
+            reasoning: reasoning
+        )
     }
 
     func unload() async {
