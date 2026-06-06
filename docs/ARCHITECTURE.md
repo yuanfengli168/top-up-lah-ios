@@ -219,6 +219,50 @@ actor LLMService {
 
 **Performance**: ~2-3 seconds for 150-token JSON output on iPhone 15 Pro.
 
+### Current state (June 2026) — heuristic stub
+
+The MLX Swift packages are declared in [project.yml](../project.yml) and the
+code that calls `model.generate(prompt:)` is written (see the code snippet
+above). However, at the time of writing we have not yet downloaded the
+~4.5 GB Qwen3-8B model to a device, so `MLXReceiptParser.parse()` returns
+a `ParsedReceipt` produced by a small **heuristic** over the OCR text
+instead. The heuristic lives at the bottom of
+[LLMService.swift](../TopUpLah/Services/LLMService.swift) →
+`heuristicParse(ocr:)`.
+
+Heuristic rules (intentionally simple — Qwen3 will replace all of these):
+
+1. **Store name** — first OCR line containing letters, not starting with
+   `POS` / `REF` / `BILL` / `CARD` / `TAX INVOICE` / `RECEIPT`, and not
+   matching a date / time regex.
+2. **Balance** — walk OCR lines **bottom-up**, pick the first line
+   containing `Balance` / `Stored Card` / `Remaining` that has a
+   monetary value matching `(S\$|SGD|USD|\$)\s*[0-9]+(?:\.[0-9]{2})?`.
+3. **Bonus balance** — same as balance but for lines mentioning
+   `Bonus` / `Free`.
+4. **Confidence** — hard-coded to `0.3` so the UI can flag it as a
+   guess.
+5. **Reasoning** — set to `"Heuristic stub (Qwen3-8B not yet
+   integrated). Please verify."` so the source of the value is
+   traceable.
+
+**Why a heuristic and not just throw?** The product owner wanted the
+Add-Card flow to remain usable end-to-end while the real LLM is not
+integrated. Pre-filling with a best-effort guess is much better than
+showing a red error and forcing the user to type everything by hand.
+
+**To swap in real MLX:**
+
+1. Let `xcodegen generate` download the `MLX` and `MLXLLM` SPM packages
+   (happens automatically on the next `xcodebuild`).
+2. In [LLMService.swift](../TopUpLah/Services/LLMService.swift),
+   uncomment the `TODO: Real MLX call` block in `parse()` and delete
+   the `heuristicParse(ocr:)` call.
+3. Re-introduce a proper `isLoaded` flag (or use `model != nil`) so
+   `load()` is no longer a no-op stub.
+4. Test on a real iPhone 15 Pro+ — the 4.5 GB model needs ~8 GB of RAM
+   to load.
+
 ## Pluggable Model Architecture
 
 ```swift
