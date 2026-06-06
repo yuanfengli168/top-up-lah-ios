@@ -43,7 +43,12 @@ actor MLXReceiptParser: ReceiptParser {
     // (Commented out for now — requires MLX package to be added in Xcode)
     // private var model: LLMModel?
 
-    private var isLoaded = false
+    // Start in a "stub-loaded" state so callers don't have to call load()
+    // first — the heuristic parse path is always available. When the real
+    // MLX model is wired up, load() will become a no-op for users who never
+    // tap "Load model" but a guard inside load() will flip us into the real
+    // code path.
+    private var isLoaded = true
 
     init(
         name: String = "Qwen3-8B (4-bit)",
